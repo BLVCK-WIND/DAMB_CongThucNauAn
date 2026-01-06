@@ -1,4 +1,28 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    
+    <!-- ========== THÊM ĐOẠN NÀY (Phần 1) ========== -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    
+    <!-- ========== THÊM ĐOẠN NÀY (Phần 2) ========== -->
+    <queries>
+        <!-- Cho phép mở HTTPS -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <!-- Cho phép mở HTTP -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>
+        <!-- Cho phép mở YouTube app -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="youtube" />
+        </intent>
+    </queries>
+    <!-- ========== KẾT THÚC ========== -->
+    
     <application
         android:label="cooking_share"
         android:name="${applicationName}"

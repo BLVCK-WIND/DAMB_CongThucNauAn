@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart'; // ← THÊM package để mở link
 import '../models/meal.dart';
 import '../data/favorite_data.dart';
 
@@ -26,6 +27,47 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
 
   void _onFavoriteChanged() {
     setState(() {});
+  }
+
+  // ← THÊM: Hàm mở YouTube video
+  Future<void> _openYouTubeVideo() async {
+    final youtubeUrl = widget.meal.youtube;
+
+    if (youtubeUrl.isEmpty) {
+      // Hiển thị thông báo nếu không có link
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không có video hướng dẫn cho món này'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    try {
+      final uri = Uri.parse(youtubeUrl);
+
+      // Kiểm tra xem có thể mở link không
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(
+          uri,
+          mode: LaunchMode
+              .externalApplication, // Mở trong app YouTube hoặc browser
+        );
+      } else {
+        throw Exception('Không thể mở link');
+      }
+    } catch (e) {
+      // Hiển thị lỗi nếu không mở được
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Lỗi mở video: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   @override
@@ -73,7 +115,6 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   _buildIconButton(Icons.arrow_back, () {
                     Navigator.pop(context);
                   }),
-                  // ← XÓA icon share, chỉ giữ icon favorite
                   _buildIconButton(
                     isFavorite ? Icons.favorite : Icons.favorite_border,
                     () {
@@ -161,9 +202,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
             title: 'Hướng dẫn',
             child: _buildInstructions(),
           ),
-          const SizedBox(
-            height: 40,
-          ), // ← XÓA button "Lưu công thức" nên giảm padding
+          const SizedBox(height: 40),
         ],
       ),
     );
@@ -214,7 +253,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(28),
-          onTap: () {},
+          onTap: _openYouTubeVideo, // ← THAY ĐỔI: Gọi hàm mở YouTube
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -318,7 +357,6 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     );
   }
 
-  // ← FIX: Hiển thị đúng tên bước từ API thay vì đánh số 1, 2, 3
   Widget _buildInstructions() {
     final steps = widget.meal.instructions
         .split('\n')
@@ -329,14 +367,12 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
       children: steps.asMap().entries.map((entry) {
         final step = entry.value.trim();
 
-        // Kiểm tra xem bước có bắt đầu bằng "STEP 1", "STEP 2" hay không
         final stepMatch = RegExp(
           r'^STEP\s+\d+',
           caseSensitive: false,
         ).firstMatch(step);
 
         if (stepMatch != null) {
-          // Nếu có tên bước từ API (như "STEP 1"), hiển thị nó
           final stepTitle = stepMatch.group(0)!;
           final stepContent = step.substring(stepMatch.end).trim();
 
@@ -345,7 +381,6 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Tiêu đề bước (STEP 1, STEP 2, ...)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -390,7 +425,6 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
             ),
           );
         } else {
-          // Nếu không có tên bước, chỉ hiển thị nội dung
           return Padding(
             padding: const EdgeInsets.only(bottom: 24),
             child: Row(
@@ -432,6 +466,4 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
       }).toList(),
     );
   }
-
-  // ← XÓA Widget _buildFloatingActionButton - không cần button "Lưu công thức" nữa
 }
